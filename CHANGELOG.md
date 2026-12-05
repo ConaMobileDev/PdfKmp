@@ -6,6 +6,18 @@ versions follow [Semantic Versioning](https://semver.org). Pre-1.0
 minor versions may break public API; alpha / beta / rc tags signal
 an actively settling surface.
 
+## [1.3.2] — 2026-12-05
+
+### Fixed
+
+- **`pdfkmp-viewer`: iOS crash while scrolling a long PDF.** The page-bitmap
+  cache read `entry.value` after `iterator.remove()` when it evicted pages
+  (over the 200 MB budget) and when it trimmed after a failed render. On
+  Kotlin/Native the entry is a live view, so that threw
+  `ConcurrentModificationException` — from `put` and again from `trim`, which
+  escaped the render coroutine and terminated the app. The size is now read
+  before the entry is removed. The JVM and Android were unaffected.
+
 ## [1.3.1] — 2026-10-13
 
 ### Fixed

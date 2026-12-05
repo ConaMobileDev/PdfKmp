@@ -107,9 +107,11 @@ internal class PdfBitmapCache(public val budgetBytes: Long) {
             var dropped = 0
             val toDrop = entries.size - keep
             while (iter.hasNext() && dropped < toDrop) {
-                val entry = iter.next()
+                // Read the size BEFORE `remove()`: on Kotlin/Native the entry is a live
+                // view, so `entry.value` after `remove()` throws ConcurrentModificationException.
+                val bytes = estimateBytes(iter.next().value)
                 iter.remove()
-                currentBytes -= estimateBytes(entry.value)
+                currentBytes -= bytes
                 dropped += 1
             }
         }
@@ -127,9 +129,10 @@ internal class PdfBitmapCache(public val budgetBytes: Long) {
         if (currentBytes <= budgetBytes) return
         val iter = entries.entries.iterator()
         while (currentBytes > budgetBytes && iter.hasNext()) {
-            val entry = iter.next()
+            // Size first, then remove — see the note in [trim].
+            val bytes = estimateBytes(iter.next().value)
             iter.remove()
-            currentBytes -= estimateBytes(entry.value)
+            currentBytes -= bytes
         }
     }
 }
