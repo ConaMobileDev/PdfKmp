@@ -107,15 +107,8 @@ internal class PdfBitmapCache(public val budgetBytes: Long) {
             var dropped = 0
             val toDrop = entries.size - keep
             while (iter.hasNext() && dropped < toDrop) {
-                // The value must be read BEFORE the removal. On Kotlin/Native
-                // a map entry is a live reference into the backing map
-                // (stdlib HashMap.EntryRef) whose `value` getter re-verifies
-                // the map's modification count, and `remove()` bumps exactly
-                // that count — reading after the removal throws
-                // ConcurrentModificationException and has crashed the whole
-                // process on iOS. On JVM the plain java.util entry keeps its
-                // value across the removal, which is why Android/Desktop
-                // never saw this.
+                // Read the size BEFORE `remove()`: on Kotlin/Native the entry is a live
+                // view, so `entry.value` after `remove()` throws ConcurrentModificationException.
                 val bytes = estimateBytes(iter.next().value)
                 iter.remove()
                 currentBytes -= bytes
@@ -136,9 +129,7 @@ internal class PdfBitmapCache(public val budgetBytes: Long) {
         if (currentBytes <= budgetBytes) return
         val iter = entries.entries.iterator()
         while (currentBytes > budgetBytes && iter.hasNext()) {
-            // Same ordering constraint as in [trim]: on Kotlin/Native the
-            // entry must be read before it is removed, or the entry's own
-            // comodification check aborts the app (see the comment there).
+            // Size first, then remove — see the note in [trim].
             val bytes = estimateBytes(iter.next().value)
             iter.remove()
             currentBytes -= bytes
