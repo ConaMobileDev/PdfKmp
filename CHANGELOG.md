@@ -10,13 +10,16 @@ an actively settling surface.
 
 ### Fixed
 
-- **`pdfkmp-viewer`: iOS crash while scrolling a long PDF.** The page-bitmap
-  cache read `entry.value` after `iterator.remove()` when it evicted pages
-  (over the 200 MB budget) and when it trimmed after a failed render. On
-  Kotlin/Native the entry is a live view, so that threw
+- **`pdfkmp-viewer`: iOS crash while scrolling or zooming a long PDF.** The
+  page-bitmap cache read `entry.value` after `iterator.remove()` when it
+  evicted pages (over the 200 MB budget) and when it trimmed after a failed
+  render. On Kotlin/Native the entry is a live view, so that threw
   `ConcurrentModificationException` — from `put` and again from `trim`, which
   escaped the render coroutine and terminated the app. The size is now read
   before the entry is removed. The JVM and Android were unaffected.
+  Thanks to [@christianapel](https://github.com/christianapel) for tracking
+  this down independently, including the zoom/pan path, and for the
+  regression tests ([#3](https://github.com/ConaMobileDev/PdfKmp/pull/3)).
 
 ## [1.3.1] — 2026-10-13
 
