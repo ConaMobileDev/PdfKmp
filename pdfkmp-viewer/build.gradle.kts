@@ -31,6 +31,13 @@ kotlin {
             enable = true
         }
 
+        // Host tests for the code under androidMain, which the jvm and iOS
+        // suites cannot reach.
+        withHostTest {
+            // Compose needs the R classes of its AndroidX dependencies.
+            isIncludeAndroidResources = true
+        }
+
         compilations.configureEach {
             compileTaskProvider.configure {
                 compilerOptions {
@@ -87,6 +94,12 @@ kotlin {
 
         commonTest.dependencies {
             implementation(kotlin("test"))
+        }
+
+        // Robolectric supplies a real Context, cacheDir and main Looper on the
+        // host JVM, so no device or emulator is needed.
+        getByName("androidHostTest").dependencies {
+            implementation(libs.robolectric)
         }
 
         compilerOptions {

@@ -6,6 +6,17 @@ versions follow [Semantic Versioning](https://semver.org). Pre-1.0
 minor versions may break public API; alpha / beta / rc tags signal
 an actively settling surface.
 
+## [Unreleased]
+
+### Fixed
+
+- **`pdfkmp-viewer`: Android crash when the temp file cannot be written.** The
+  renderer copies the document into `cacheDir` before opening it. A failing
+  write (storage full, unusable cache directory) happened outside the error
+  handling, so the `IOException` terminated the host app. It is now reported
+  through `onDocumentError` as `PdfViewerError.CannotOpen`, and the partial
+  file is deleted.
+
 ## [1.3.2] — 2026-12-05
 
 ### Fixed
