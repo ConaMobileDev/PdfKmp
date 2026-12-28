@@ -6,6 +6,16 @@ versions follow [Semantic Versioning](https://semver.org). Pre-1.0
 minor versions may break public API; alpha / beta / rc tags signal
 an actively settling surface.
 
+## [Unreleased]
+
+### Fixed
+
+- **`pdfkmp-viewer`: Android crash when sharing fails.** The share action did
+  not guard the temp file write, `FileProvider.getUriForFile` or
+  `startActivity`, so an exception from any of them terminated the host app.
+  It now shows a "Couldn't share PDF" Toast, and a partly written file is
+  deleted.
+
 ## [1.3.2] — 2026-12-05
 
 ### Fixed

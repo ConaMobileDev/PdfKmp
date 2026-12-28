@@ -2,11 +2,14 @@ package com.conamobile.pdfkmp.viewer
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import java.io.File
+import java.io.IOException
 
 /**
  * FileProvider authority used by the viewer's share sheet. Composed
@@ -36,6 +39,9 @@ private const val SHARE_CACHE_DIR = "pdfkmp-viewer-share"
  * space; the library does not delete it eagerly because the receiving
  * app needs the file to remain readable for the duration of the share
  * (which can include a chooser dismissal, a multi-second upload, etc.).
+ *
+ * A failed share shows a short Toast; it is logged but never rethrown, since
+ * the action runs in a click handler and would otherwise crash the host app.
  */
 @Composable
 public actual fun rememberPdfShareAction(): PdfShareAction {
@@ -46,29 +52,40 @@ public actual fun rememberPdfShareAction(): PdfShareAction {
 private class AndroidShareAction(private val context: Context) : PdfShareAction {
 
     override fun invoke(bytes: ByteArray, fileName: String) {
-        val shareDir = File(context.cacheDir, SHARE_CACHE_DIR).apply {
-            if (!exists()) mkdirs()
-        }
-        // Leaf-name sanitization keeps a traversal-style name from writing
-        // outside the FileProvider-mapped dir (which would also make
-        // getUriForFile throw and crash the host).
-        val target = File(shareDir, sanitizePdfFileName(fileName))
-        target.writeBytes(bytes)
+        try {
+            val shareDir = File(context.cacheDir, SHARE_CACHE_DIR).apply {
+                if (!exists()) mkdirs()
+            }
+            // Leaf-name sanitization keeps a traversal-style name from writing
+            // outside the FileProvider-mapped dir (which would also make
+            // getUriForFile throw and crash the host).
+            val target = File(shareDir, sanitizePdfFileName(fileName))
+            try {
+                target.writeBytes(bytes)
+            } catch (e: IOException) {
+                // Don't leave a truncated document in the cache.
+                target.delete()
+                throw e
+            }
 
-        val authority = "${context.packageName}$FILE_PROVIDER_SUFFIX"
-        val uri = FileProvider.getUriForFile(context, authority, target)
+            val authority = "${context.packageName}$FILE_PROVIDER_SUFFIX"
+            val uri = FileProvider.getUriForFile(context, authority, target)
 
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = "application/pdf"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
 
-        val chooser = Intent.createChooser(send, null).apply {
-            // Required when launching from a non-Activity context.
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val chooser = Intent.createChooser(send, null).apply {
+                // Required when launching from a non-Activity context.
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(chooser)
+        } catch (e: Exception) {
+            Log.w("PdfKmpViewer", "Failed to share PDF $fileName", e)
+            Toast.makeText(context, "Couldn't share PDF", Toast.LENGTH_SHORT).show()
         }
-        context.startActivity(chooser)
     }
 }
