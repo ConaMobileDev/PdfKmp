@@ -99,8 +99,8 @@ internal actual class PdfPageRenderer private constructor(
                 if (bytes.isEmpty()) return@withContext PdfOpenResult.CannotOpen
                 val context = ViewerContextHolder.get()
                 val tempFile = File(context.cacheDir, "pdfkmp-viewer-${UUID.randomUUID()}.pdf")
-                tempFile.writeBytes(bytes)
                 try {
+                    tempFile.writeBytes(bytes)
                     val descriptor = ParcelFileDescriptor.open(tempFile, ParcelFileDescriptor.MODE_READ_ONLY)
                     val renderer = PdfRenderer(descriptor)
                     PdfOpenResult.Success(PdfPageRenderer(descriptor, tempFile, renderer))
